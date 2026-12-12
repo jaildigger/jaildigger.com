@@ -112,19 +112,58 @@ a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 <style>
 .dates{border-top:2px solid var(--ink)}
-.date{display:grid;grid-template-columns:140px 1fr auto;gap:16px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line)}
-@media (max-width:640px){.date{grid-template-columns:1fr}}
+.date{display:grid;grid-template-columns:150px 1fr auto;gap:16px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line)}
+@media (max-width:640px){.date{grid-template-columns:1fr;gap:4px}}
 .date .when{font-family:var(--display);font-weight:800;font-stretch:125%;font-variation-settings:"wdth" 125;font-size:22px;text-transform:uppercase}
+.date .yr{display:block;font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.08em;color:var(--muted)}
+@media (max-width:640px){.date .yr{display:inline;margin-left:8px}}
 .date .where{font-size:17px}
 .date .meta{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.placeholder{color:var(--muted)}
+.date .tag{color:var(--jt)}
+.date:hover .where,.date:focus-visible .where{text-decoration:underline;text-underline-offset:3px}
+.dates--past{border-top:1px solid var(--line)}
+.dates--past .date .when,.dates--past .date .where{color:var(--muted)}
+.dates--past .date .tag{color:var(--muted)}
+.empty{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.empty a{color:var(--jt);text-decoration:none}
+.served{margin:40px 0 16px}
+.served .h3{margin:0;font-family:var(--display);font-weight:800;font-stretch:125%;font-variation-settings:"wdth" 125;font-size:clamp(20px,3vw,26px);line-height:1;text-transform:uppercase;color:var(--muted)}
+[hidden]{display:none!important}
 </style>
 <section id="sentences" class="sec"><div class="wrap">
 <p class="kicker">Upcoming sentences</p>
 <h2 class="h2">Dates</h2>
-<div class="dates">
-<a class="date" href="https://www.instagram.com/reel/DgUQJMwtA4D/" style="color:inherit;text-decoration:none"><span class="when">Fri 11.12</span><span class="where">Black Box, Ko Samui<br><span class="meta">20:00 · Sentence: 1H</span></span><span class="meta" style="color:var(--jt)">Event &#8599;</span></a>
+<!-- Events: give each .date a data-start (ISO time with +07:00). The script below sorts them into Upcoming / Served by the visitor's clock. Without JS, the lists stay as written here. -->
+<div class="dates" id="dates-upcoming">
+<p class="empty" id="dates-empty"><span>No hearings scheduled</span><a href="mailto:jaildigger@pm.me">Book a date &#8599;</a></p>
 </div>
+<div id="dates-served">
+<div class="served"><p class="kicker" style="margin-bottom:8px">Case history</p><h3 class="h3">Time served</h3></div>
+<div class="dates dates--past" id="dates-past">
+<a class="date" data-start="2026-12-11T20:00:00+07:00" data-hours="1" href="https://www.instagram.com/reel/DgUQJMwtA4D/" style="color:inherit;text-decoration:none"><span class="when">Fri 11.12<span class="yr">2026</span></span><span class="where">Black Box, Ko Samui<br><span class="meta">20:00 &#183; Sentence: 1H</span></span><span class="meta tag">Served &#8599;</span></a>
+</div>
+</div>
+<script>
+(function(){
+  var up=document.getElementById('dates-upcoming'),past=document.getElementById('dates-past'),
+      empty=document.getElementById('dates-empty'),served=document.getElementById('dates-served');
+  var rows=[].slice.call(document.querySelectorAll('#sentences .date[data-start]'));
+  var now=Date.now(),soon=[],done=[];
+  rows.forEach(function(r){
+    var t=Date.parse(r.getAttribute('data-start'));if(isNaN(t))return;
+    var h=parseFloat(r.getAttribute('data-hours'))||1;
+    /* a gig counts as served once its set is over */
+    var end=t+h*3600000;r._t=t;
+    var tag=r.querySelector('.tag');
+    if(end<=now){done.push(r);if(tag)tag.innerHTML='Served &#8599;';}
+    else{soon.push(r);if(tag)tag.innerHTML=(t<=now?'On now':'Event')+' &#8599;';}
+  });
+  soon.sort(function(a,b){return a._t-b._t}).forEach(function(r){up.appendChild(r)});
+  done.sort(function(a,b){return b._t-a._t}).forEach(function(r){past.appendChild(r)});
+  empty.hidden=soon.length>0;
+  served.hidden=done.length===0;
+})();
+</script>
 </div></section>
 
 <style>
